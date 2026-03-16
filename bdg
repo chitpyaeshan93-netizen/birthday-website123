@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Happy Birthday Matrix</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #000;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            font-family: 'Courier New', Courier, monospace;
+        }
+        canvas {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+
+<canvas id="canvas"></canvas>
+
+<script>
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@#$%^&*()";
+    const fontSize = 16;
+    const columns = canvas.width / fontSize;
+    const rainDrops = Array.from({ length: columns }).fill(canvas.height);
+
+    // Settings for the "Hidden" Word
+    const targetWord = "BIRTHDAY";
+    const wordFontSize = Math.min(canvas.width / 6, 150); // Responsive font size
+
+    // Function to check if a point is inside the text "BIRTHDAY"
+    function isInsideText(x, y) {
+        const offscreenCanvas = new OffscreenCanvas(canvas.width, canvas.height);
+        const offCtx = offscreenCanvas.getContext('2d');
+        offCtx.font = `bold ${wordFontSize}px Arial`;
+        offCtx.textAlign = "center";
+        offCtx.textBaseline = "middle";
+        offCtx.fillText(targetWord, canvas.width / 2, canvas.height / 2);
+        
+        const pixel = offCtx.getImageData(x, y, 1, 1).data;
+        return pixel[3] > 128; // Returns true if the pixel is not transparent
+    }
+
+    // Pre-calculate text mask for performance
+    const maskCanvas = document.createElement('canvas');
+    maskCanvas.width = canvas.width;
+    maskCanvas.height = canvas.height;
+    const mctx = maskCanvas.getContext('2d');
+    mctx.font = `bold ${wordFontSize}px Arial`;
+    mctx.textAlign = "center";
+    mctx.textBaseline = "middle";
+    mctx.fillText(targetWord, canvas.width / 2, canvas.height / 2);
+    const maskData = mctx.getImageData(0, 0, canvas.width, canvas.height).data;
+
+    function checkMask(x, y) {
+        const index = (Math.floor(y) * canvas.width + Math.floor(x)) * 4;
+        return maskData[index + 3] > 128;
+    }
+
+    function draw() {
+        // Create the trailing effect
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.05)';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        for (let i = 0; i < rainDrops.length; i++) {
+            const text = alphabet.charAt(Math.floor(Math.random() * alphabet.length));
+            const x = i * fontSize;
+            const y = rainDrops[i] * fontSize;
+
+            // Logic to change color if it hits the "BIRTHDAY" mask
+            if (checkMask(x, y)) {
+                ctx.fillStyle = '#FF69B4'; // Pink color like in your photo
+                ctx.font = `bold ${fontSize}px monospace`;
+            } else {
+                ctx.fillStyle = '#441122'; // Darker background characters
+                ctx.font = `${fontSize}px monospace`;
+            }
+
+            ctx.fillText(text, x, y);
+
+            if (y > canvas.height && Math.random() > 0.975) {
+                rainDrops[i] = 0;
+            }
+            rainDrops[i]++;
+        }
+    }
+
+    setInterval(draw, 30);
+
+    window.addEventListener('resize', () => {
+        location.reload(); // Simplest way to handle resize for canvas masks
+    });
+</script>
+</body>
+</html>
